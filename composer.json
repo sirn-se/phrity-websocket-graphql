@@ -23,8 +23,8 @@
         }
     },
     "require": {
-        "php": "^8.1",
-        "phrity/websocket": "^3.7 || ^4.0",
+        "php": "^8.2",
+        "phrity/websocket": "^4.0",
         "webonyx/graphql-php": "^15.0"
     },
     "require-dev": {

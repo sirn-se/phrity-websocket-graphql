@@ -89,7 +89,7 @@ class Operation
         $promises = array_map(function (array $operation): Promise {
             return $this->createPromise(...$operation);
         }, $this->operations);
-        $promise = $this->isBatch ? $this->promiseAdapter->all($promises) : array_first($promises);
+        $promise = $this->isBatch ? $this->promiseAdapter->all($promises) : $promises[0];
         if ($promise !== null) {
             $this->resolve($promise);
         }
