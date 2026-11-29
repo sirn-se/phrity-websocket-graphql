@@ -289,7 +289,7 @@ class MiddlewareTest extends TestCase
                     return base64_decode('GkAKChcDDw0FQFlGGkILAQ0ODEQcHw==');
                 case 30:
                     // Write close frame with status 1007 Invalid Payload Data
-                    $this->assertEquals('iBUD70pTT04gZW5jb2RpbmcgZXJyb3I=', base64_encode($params[0]));
+                    $this->assertEquals('iBsD70Nsb3NpbmcgY29ubmVjdGlvbiAoMTAwNyk=', base64_encode($params[0]));
                     return $default($params);
                 case 35:
                     /** @var SocketStream $connection */
@@ -356,7 +356,7 @@ class MiddlewareTest extends TestCase
                     return base64_decode('iPtVj5arXdjJ+1/am7xIlpz5WdiO');
                 case 30:
                     // Write close frame with status 1011 Internal error
-                    $this->assertEquals('iBAD80ludGVybmFsIGVycm9y', base64_encode($params[0]));
+                    $this->assertEquals('iBsD80Nsb3NpbmcgY29ubmVjdGlvbiAoMTAxMSk=', base64_encode($params[0]));
                     return $default($params);
                 case 35:
                     /** @var SocketStream $connection */

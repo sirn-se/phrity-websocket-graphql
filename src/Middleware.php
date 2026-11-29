@@ -101,9 +101,9 @@ class Middleware implements
 
             return $message;
         } catch (JsonException $e) {
-            throw new CloseException('JSON encoding error', previous: $e, status: 1007);
+            throw new CloseException(status: 1007);
         } catch (Throwable  $e) {
-            throw new CloseException('Internal error', previous: $e, status: 1011);
+            throw new CloseException(status: 1011);
         }
     }
 }
