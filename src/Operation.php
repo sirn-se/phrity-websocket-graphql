@@ -160,7 +160,6 @@ class Operation
 
     /**
      * @throws OperationException
-     * @codeCoverageIgnore
      */
     private function validateOperationParams(OperationParams $operationParams): void
     {
@@ -176,7 +175,7 @@ class Operation
 
     /**
      * @throws OperationException
-     * @codeCoverageIgnore
+     * @xcodeCoverageIgnore
      */
     private function validateRules(
         OperationParams $operationParams,
@@ -249,9 +248,6 @@ class Operation
         return $promise->then($this->getErrorHandler());
     }
 
-    /**
-     * @xcodeCoverageIgnore
-     */
     private function getErrorHandler(): Closure
     {
         return function (ExecutionResult $result): ExecutionResult {
@@ -266,9 +262,6 @@ class Operation
         };
     }
 
-    /**
-     * @xcodeCoverageIgnore
-     */
     private function resolve(Promise $promise): void
     {
         if ($this->promiseAdapter instanceof SyncPromiseAdapter) {
@@ -282,7 +275,6 @@ class Operation
 
     /**
      * @param ExecutionResult|array<ExecutionResult> $result
-     * @xcodeCoverageIgnore
      */
     private function emit(ExecutionResult|array $result): void
     {
