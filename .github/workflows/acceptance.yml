@@ -78,7 +78,8 @@ jobs:
       id: composer-cache
       run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
 
-    - run: |
+    - name: OUTPUT
+      run: |
          echo "var=value" >> $GITHUB_OUTPUT
          cat $GITHUB_OUTPUT
       shell: bash
@@ -96,20 +97,13 @@ jobs:
     - name: Install dependencies
       run: composer install --prefer-dist
     - name: Code coverage
-      run: vendor/bin/phpunit --coverage-clover coverage/clover.xml --coverage-text --do-not-fail-on-phpunit-warning -d --min-coverage=100
-    - name: Output1
       run: |
-        echo "hey output"
-    - name: Output2
-      run: |
-        CHANGELOG=$(php -v)
-        {
-          echo "changelog<<EOF"
-          echo "$CHANGELOG"
-          echo "EOF"
-        }
-    - name: Output3
-      run: echo "test"
+        vendor/bin/phpunit --coverage-clover coverage/clover.xml --coverage-text --do-not-fail-on-phpunit-warning -d --min-coverage=100
+        echo $(cat coverage/clover.xml)
+    - name: Dump  coverage
+      env:
+        COVERAGE: $(cat coverage/clover.xml)
+      run: echo "$COVERAGE"
 
   stan:
     runs-on: ubuntu-latest
