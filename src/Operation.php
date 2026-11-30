@@ -180,7 +180,7 @@ class Operation
 
     /**
      * @throws OperationException
-     * @codeCoverageIgnore
+     * @xcodeCoverageIgnore
      */
     private function validateOperationParams(OperationParams $operationParams): void
     {
@@ -196,7 +196,7 @@ class Operation
 
     /**
      * @throws OperationException
-     * @codeCoverageIgnore
+     * @xcodeCoverageIgnore
      */
     private function validateRules(
         OperationParams $operationParams,
@@ -229,7 +229,7 @@ class Operation
     }
 
     /**
-     * @codeCoverageIgnore
+     * @xcodeCoverageIgnore
      */
     private function getOperationType(OperationParams $operationParams, DocumentNode $document): string
     {
@@ -241,7 +241,7 @@ class Operation
     }
 
     /**
-     * @codeCoverageIgnore
+     * @xcodeCoverageIgnore
      */
     private function createPromise(
         OperationParams $operationParams,
@@ -270,7 +270,7 @@ class Operation
     }
 
     /**
-     * @codeCoverageIgnore
+     * @xcodeCoverageIgnore
      */
     private function getErrorHandler(): Closure
     {
@@ -287,7 +287,7 @@ class Operation
     }
 
     /**
-     * @codeCoverageIgnore
+     * @xcodeCoverageIgnore
      */
     private function resolve(Promise $promise): void
     {
@@ -302,7 +302,7 @@ class Operation
 
     /**
      * @param ExecutionResult|array<ExecutionResult> $result
-     * @codeCoverageIgnore
+     * @xcodeCoverageIgnore
      */
     private function emit(ExecutionResult|array $result): void
     {
