@@ -183,7 +183,6 @@ class Operation
         string $operationType
     ): void {
         $validationRules = $this->helper->getValidationRules($operationParams, $document, $operationType);
-echo count($validationRules ?? []). " validation rules \n";
         $variableValues = $operationParams->variables;
         $schema = $this->helper->getSchema();
 
