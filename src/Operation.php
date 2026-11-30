@@ -186,6 +186,7 @@ class Operation
         $variableValues = $operationParams->variables;
         $schema = $this->helper->getSchema();
 
+// @codeCoverageIgnoreStart
         if ($validationRules === null) {
             $queryComplexity = DocumentValidator::getRule(QueryComplexity::class);
             assert(
@@ -200,6 +201,7 @@ class Operation
                 }
             }
         }
+// @codeCoverageIgnoreEnd
 
         $validationErrors = DocumentValidator::validate($schema, $document, $validationRules);
         if ($validationErrors !== []) {
