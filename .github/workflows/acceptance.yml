@@ -99,11 +99,14 @@ jobs:
     - name: Code coverage
       run: |
         vendor/bin/phpunit --coverage-clover coverage/clover.xml --coverage-text --do-not-fail-on-phpunit-warning -d --min-coverage=100
+        cat coverage/clover.xml
         echo $(cat coverage/clover.xml)
     - name: Dump  coverage
       env:
         COVERAGE: $(cat coverage/clover.xml)
-      run: echo "$COVERAGE"
+      run: |
+        echo "$COVERAGE"
+        cat coverage/clover.xml
 
   stan:
     runs-on: ubuntu-latest
