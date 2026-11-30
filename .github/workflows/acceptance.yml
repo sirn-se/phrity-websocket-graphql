@@ -88,15 +88,16 @@ jobs:
     - name: Code coverage
       run: vendor/bin/phpunit --coverage-clover coverage/clover.xml --coverage-text --do-not-fail-on-phpunit-warning -d --min-coverage=100
     - name: Output1
-      run: echo "test" >> $GITHUB_OUTPUT
+      run: |
+        echo "hey output"
     - name: Output2
       run: |
-          CHANGELOG=$(git log --oneline -5)
-          {
-            echo "changelog<<EOF"
-            echo "$CHANGELOG"
-            echo "EOF"
-          }
+        CHANGELOG=$(php -v)
+        {
+          echo "changelog<<EOF"
+          echo "$CHANGELOG"
+          echo "EOF"
+        }
     - name: Output3
       run: echo "test"
 
