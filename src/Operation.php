@@ -183,6 +183,7 @@ class Operation
         string $operationType
     ): void {
         $validationRules = $this->helper->getValidationRules($operationParams, $document, $operationType);
+echo count($validationRules). " validation rules \n";
         $variableValues = $operationParams->variables;
         $schema = $this->helper->getSchema();
 
@@ -194,13 +195,11 @@ class Operation
             );
             $queryComplexity->setRawVariableValues($variableValues);
         } else {
-// @codeCoverageIgnoreStart
             foreach ($validationRules as $rule) {
                 if ($rule instanceof QueryComplexity) {
                     $rule->setRawVariableValues($variableValues);
                 }
             }
-// @codeCoverageIgnoreEnd
         }
 
         $validationErrors = DocumentValidator::validate($schema, $document, $validationRules);

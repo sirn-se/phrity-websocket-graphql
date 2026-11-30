@@ -158,7 +158,7 @@ class OperationTest extends TestCase
         });
 
         $config = $this->getGqlConfig();
-        $config->setValidationRules(DocumentValidator::securityRules());
+        $config->setValidationRules(DocumentValidator::allRules());
         $helper = new OperationHelper($config);
         $connection = $this->getConnection();
 
