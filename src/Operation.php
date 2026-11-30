@@ -48,9 +48,6 @@ class Operation
 
     /* ---------- Public methods ----------------------------------------------------------------------------------- */
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function __construct(
         private OperationHelper $helper,
         private ServerConfig $serverConfig,
@@ -61,7 +58,6 @@ class Operation
 
     /**
      * @param array<string, string>|list<array<string, string>> $request
-     * @codeCoverageIgnore
      */
     public function prepare(array $request): bool
     {
@@ -85,9 +81,6 @@ class Operation
         return $this->isExecutable;
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function execute(bool $keepOpen = false): bool
     {
         if (!$this->isExecutable()) {
@@ -105,17 +98,11 @@ class Operation
         return $result;
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function hasRequestError(): bool
     {
         return $this->requestError !== null;
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     public function isExecutable(): bool
     {
         return $this->isExecutable;
@@ -126,7 +113,6 @@ class Operation
 
     /**
      * @param array<string, string> $opRequest
-     * @codeCoverageIgnore
      */
     private function createOperations(array $opRequest): void
     {
@@ -157,9 +143,6 @@ class Operation
         }
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     private function getDocument(OperationParams $operationParams): DocumentNode
     {
         $document = $operationParams->queryId !== null
@@ -168,9 +151,6 @@ class Operation
         return $document instanceof DocumentNode ? $document : Parser::parse($document);
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     private function validateBatch(): void
     {
         if ($this->isBatch && !$this->serverConfig->getQueryBatching()) {
@@ -180,7 +160,7 @@ class Operation
 
     /**
      * @throws OperationException
-     * @xcodeCoverageIgnore
+     * @codeCoverageIgnore
      */
     private function validateOperationParams(OperationParams $operationParams): void
     {
@@ -196,7 +176,7 @@ class Operation
 
     /**
      * @throws OperationException
-     * @xcodeCoverageIgnore
+     * @codeCoverageIgnore
      */
     private function validateRules(
         OperationParams $operationParams,
@@ -229,7 +209,7 @@ class Operation
     }
 
     /**
-     * @xcodeCoverageIgnore
+     * @codeCoverageIgnore
      */
     private function getOperationType(OperationParams $operationParams, DocumentNode $document): string
     {
@@ -241,7 +221,7 @@ class Operation
     }
 
     /**
-     * @xcodeCoverageIgnore
+     * @codeCoverageIgnore
      */
     private function createPromise(
         OperationParams $operationParams,
