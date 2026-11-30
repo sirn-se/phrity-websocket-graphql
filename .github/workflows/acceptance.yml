@@ -87,6 +87,8 @@ jobs:
       run: composer install --prefer-dist
     - name: Code coverage
       run: vendor/bin/phpunit --coverage-clover coverage/clover.xml --coverage-text --do-not-fail-on-phpunit-warning -d --min-coverage=100
+    - name: Output
+      run: echo "version=$(cat coverage/clover.xml)" >> $GITHUB_OUTPUT
 
   stan:
     runs-on: ubuntu-latest
