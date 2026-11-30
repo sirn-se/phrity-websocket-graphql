@@ -175,7 +175,7 @@ class Operation
 
     /**
      * @throws OperationException
-     * @xcodeCoverageIgnore
+     * @codeCoverageIgnore
      */
     private function validateRules(
         OperationParams $operationParams,
@@ -207,9 +207,6 @@ class Operation
         }
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     private function getOperationType(OperationParams $operationParams, DocumentNode $document): string
     {
         $operationAST = AST::getOperationAST($document, $operationParams->operation);
@@ -219,9 +216,6 @@ class Operation
         return $operationAST->operation;
     }
 
-    /**
-     * @codeCoverageIgnore
-     */
     private function createPromise(
         OperationParams $operationParams,
         DocumentNode $document,
