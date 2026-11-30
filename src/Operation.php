@@ -186,7 +186,6 @@ class Operation
         $variableValues = $operationParams->variables;
         $schema = $this->helper->getSchema();
 
-// @codeCoverageIgnoreStart
         if ($validationRules === null) {
             $queryComplexity = DocumentValidator::getRule(QueryComplexity::class);
             assert(
@@ -195,13 +194,14 @@ class Operation
             );
             $queryComplexity->setRawVariableValues($variableValues);
         } else {
+// @codeCoverageIgnoreStart
             foreach ($validationRules as $rule) {
                 if ($rule instanceof QueryComplexity) {
                     $rule->setRawVariableValues($variableValues);
                 }
             }
-        }
 // @codeCoverageIgnoreEnd
+        }
 
         $validationErrors = DocumentValidator::validate($schema, $document, $validationRules);
         if ($validationErrors !== []) {
