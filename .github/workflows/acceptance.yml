@@ -90,9 +90,15 @@ jobs:
     - name: Output1
       run: echo "test" >> $GITHUB_OUTPUT
     - name: Output2
-      run: echo "$(cat coverage/clover.xml)" >> $GITHUB_OUTPUT
+      run: |
+          CHANGELOG=$(git log --oneline -5)
+          {
+            echo "changelog<<EOF"
+            echo "$CHANGELOG"
+            echo "EOF"
+          }
     - name: Output3
-      run: echo "$(cat coverage/clover.xml)"
+      run: echo "test"
 
 
   stan:
