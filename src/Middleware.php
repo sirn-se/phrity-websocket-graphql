@@ -3,10 +3,10 @@
 namespace Phrity\WebSocket\GraphQL;
 
 use GraphQL\Server\{
-    Helper,
     ServerConfig,
     OperationParams,
 };
+use JsonException;
 use Psr\Http\Message\{
     MessageInterface,
     ResponseInterface,
@@ -15,6 +15,7 @@ use Psr\Http\Message\{
 use Psr\Log\LoggerAwareInterface;
 use RuntimeException;
 use Stringable;
+use Throwable;
 use WebSocket\Connection;
 use WebSocket\Message\{
     Message,
@@ -26,6 +27,9 @@ use WebSocket\Middleware\{
     ProcessHttpIncomingInterface,
     ProcessHttpOutgoingInterface,
     ProcessHttpStack,
+};
+use WebSocket\Exception\{
+    CloseException,
 };
 use WebSocket\Trait\{
     StringableTrait,
@@ -39,13 +43,11 @@ class Middleware implements
 {
     use StringableTrait;
 
-    private Helper $helper;
-    private ServerConfig $serverConfig;
+    private OperationHelper $helper;
 
     public function __construct(ServerConfig $serverConfig)
     {
-        $this->helper = new Helper();
-        $this->serverConfig = $serverConfig;
+        $this->helper = new OperationHelper($serverConfig);
     }
 
     public function processHttpIncoming(
@@ -79,21 +81,29 @@ class Middleware implements
 
     public function processIncoming(ProcessStack $stack, Connection $connection): Message
     {
-        $message = $stack->handleIncoming();
-        if (!$message instanceof Text) {
-            return $message; // No action
-        }
-        /** @var "graphql"|"json" $requestType */
-        $requestType = $connection->getMeta('graphql.requestType');
-        $params = match ($requestType) {
-            'graphql' => ['query' => $message->getContent()],
-            'json' => json_decode($message->getContent(), associative: true, flags: JSON_THROW_ON_ERROR),
-        };
-        $operationParams = OperationParams::create($params);
-        $response = $this->helper->executeOperation($this->serverConfig, $operationParams);
-        $responseEncoded = json_encode($response, flags: JSON_THROW_ON_ERROR);
-        $connection->text($responseEncoded);
+        try {
+            /** @throws Throwable */
 
-        return $message;
+            $message = $stack->handleIncoming();
+
+            if (!$message instanceof Text) {
+                return $message; // No action
+            }
+            /** @var "graphql"|"json" $requestType */
+            $requestType = $connection->getMeta('graphql.requestType');
+            $params = match ($requestType) {
+                'graphql' => ['query' => $message->getContent()],
+                'json' => json_decode($message->getContent(), associative: true, flags: JSON_THROW_ON_ERROR),
+            };
+            $operation = $this->helper->createOperation($connection);
+            $operation->prepare($params);
+            $operation->execute();
+
+            return $message;
+        } catch (JsonException $e) {
+            throw new CloseException(status: 1007);
+        } catch (Throwable  $e) {
+            throw new CloseException(status: 1011);
+        }
     }
 }
