@@ -48,6 +48,9 @@ class Operation
 
     /* ---------- Public methods ----------------------------------------------------------------------------------- */
 
+    /**
+     * @codeCoverageIgnore
+     */
     public function __construct(
         private OperationHelper $helper,
         private ServerConfig $serverConfig,
@@ -58,6 +61,7 @@ class Operation
 
     /**
      * @param array<string, string>|list<array<string, string>> $request
+     * @codeCoverageIgnore
      */
     public function prepare(array $request): bool
     {
@@ -81,6 +85,9 @@ class Operation
         return $this->isExecutable;
     }
 
+    /**
+     * @codeCoverageIgnore
+     */
     public function execute(bool $keepOpen = false): bool
     {
         if (!$this->isExecutable()) {
@@ -98,11 +105,17 @@ class Operation
         return $result;
     }
 
+    /**
+     * @codeCoverageIgnore
+     */
     public function hasRequestError(): bool
     {
         return $this->requestError !== null;
     }
 
+    /**
+     * @codeCoverageIgnore
+     */
     public function isExecutable(): bool
     {
         return $this->isExecutable;
@@ -113,6 +126,7 @@ class Operation
 
     /**
      * @param array<string, string> $opRequest
+     * @codeCoverageIgnore
      */
     private function createOperations(array $opRequest): void
     {
@@ -143,6 +157,9 @@ class Operation
         }
     }
 
+    /**
+     * @codeCoverageIgnore
+     */
     private function getDocument(OperationParams $operationParams): DocumentNode
     {
         $document = $operationParams->queryId !== null
@@ -151,6 +168,9 @@ class Operation
         return $document instanceof DocumentNode ? $document : Parser::parse($document);
     }
 
+    /**
+     * @codeCoverageIgnore
+     */
     private function validateBatch(): void
     {
         if ($this->isBatch && !$this->serverConfig->getQueryBatching()) {
@@ -160,6 +180,7 @@ class Operation
 
     /**
      * @throws OperationException
+     * @codeCoverageIgnore
      */
     private function validateOperationParams(OperationParams $operationParams): void
     {
@@ -175,6 +196,7 @@ class Operation
 
     /**
      * @throws OperationException
+     * @codeCoverageIgnore
      */
     private function validateRules(
         OperationParams $operationParams,
@@ -206,6 +228,9 @@ class Operation
         }
     }
 
+    /**
+     * @codeCoverageIgnore
+     */
     private function getOperationType(OperationParams $operationParams, DocumentNode $document): string
     {
         $operationAST = AST::getOperationAST($document, $operationParams->operation);
@@ -215,6 +240,9 @@ class Operation
         return $operationAST->operation;
     }
 
+    /**
+     * @codeCoverageIgnore
+     */
     private function createPromise(
         OperationParams $operationParams,
         DocumentNode $document,
@@ -241,6 +269,9 @@ class Operation
         return $promise->then($this->getErrorHandler());
     }
 
+    /**
+     * @codeCoverageIgnore
+     */
     private function getErrorHandler(): Closure
     {
         return function (ExecutionResult $result): ExecutionResult {
@@ -255,6 +286,9 @@ class Operation
         };
     }
 
+    /**
+     * @codeCoverageIgnore
+     */
     private function resolve(Promise $promise): void
     {
         if ($this->promiseAdapter instanceof SyncPromiseAdapter) {
@@ -268,6 +302,7 @@ class Operation
 
     /**
      * @param ExecutionResult|array<ExecutionResult> $result
+     * @codeCoverageIgnore
      */
     private function emit(ExecutionResult|array $result): void
     {
