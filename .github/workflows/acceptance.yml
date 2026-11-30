@@ -77,6 +77,14 @@ jobs:
     - name: Get composer cache directory
       id: composer-cache
       run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+    - name: TEST
+      id: out1
+      run: echo "dir=$(php -v)" >> $GITHUB_OUTPUT
+    - name: TEST2
+      id: out2
+      run: echo "dir=$(php -v)"
+
     - name: Cache dependencies
       uses: actions/cache@v5
       with:
@@ -100,7 +108,6 @@ jobs:
         }
     - name: Output3
       run: echo "test"
-
 
   stan:
     runs-on: ubuntu-latest
