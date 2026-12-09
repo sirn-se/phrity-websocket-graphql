@@ -18,7 +18,10 @@ use GraphQL\Executor\Promise\{
 };
 use GraphQL\Executor\Promise\Adapter\SyncPromiseAdapter;
 use GraphQL\Language\AST\DocumentNode;
-use GraphQL\Language\Parser;
+use GraphQL\Language\{
+    Parser,
+    Token,
+};
 use GraphQL\Server\{
     OperationParams,
     RequestError,
@@ -98,6 +101,11 @@ class Operation
         return $result;
     }
 
+    public function expire(): void
+    {
+        $this->isExecutable = false;
+    }
+
     public function hasRequestError(): bool
     {
         return $this->requestError !== null;
@@ -105,11 +113,47 @@ class Operation
 
     public function isExecutable(): bool
     {
+        if ($this->isExecutable && !$this->connection->isWritable()) {
+            $this->isExecutable = false;
+        }
         return $this->isExecutable;
+    }
+
+    /**
+     * @return array<string>|string|null
+     */
+    public function getType(): array|string|null
+    {
+        $types = array_map(function (array $operation) {
+            return $operation[2];
+        }, $this->operations);
+        return $this->isBatch ? $types : array_shift($types);
+    }
+
+    /**
+     * @return array<string>
+     */
+    public function getRootFields(): array
+    {
+        $fields = array_map(function (array $operation) {
+            return $this->getBaseNodes($operation[1]);
+        }, $this->operations);
+        return $fields;
     }
 
 
     /* ---------- Private helper methods --------------------------------------------------------------------------- */
+
+    private function getBaseNodes(DocumentNode $node): string
+    {
+        $result = [];
+        foreach ($node->toArray()['definitions'] as $definition) {
+            foreach ($definition['selectionSet']['selections'] as $selection) {
+                $result[] = $selection['name']['value'];
+            }
+        }
+        return implode('+', $result);
+    }
 
     /**
      * @param array<string, string> $opRequest
@@ -127,7 +171,6 @@ class Operation
             $document = $this->getDocument($operationParams);
             $operationType = $this->getOperationType($operationParams, $document);
             $this->validateRules($operationParams, $document, $operationType);
-
             $this->operations[] = [$operationParams, $document, $operationType];
         } catch (OperationException $e) {
             $errorResult = new ExecutionResult(null, $e->getErrors());

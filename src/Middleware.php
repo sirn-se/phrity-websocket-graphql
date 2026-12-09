@@ -2,6 +2,7 @@
 
 namespace Phrity\WebSocket\GraphQL;
 
+use Closure;
 use GraphQL\Server\{
     ServerConfig,
     OperationParams,
@@ -44,10 +45,16 @@ class Middleware implements
     use StringableTrait;
 
     private OperationHelper $helper;
+    /** @var null|Closure(Operation $operation): void $onRequest */
+    private Closure|null $onRequest;
 
-    public function __construct(ServerConfig $serverConfig)
+    /**
+     * @param null|Closure(Operation $operation): void $onRequest
+     */
+    public function __construct(ServerConfig $serverConfig, Closure|null $onRequest = null)
     {
         $this->helper = new OperationHelper($serverConfig);
+        $this->onRequest = $onRequest;
     }
 
     public function processHttpIncoming(
@@ -97,13 +104,15 @@ class Middleware implements
             };
             $operation = $this->helper->createOperation($connection);
             $operation->prepare($params);
-            $operation->execute();
+            if ($this->onRequest === null) {
+                $operation->execute();
+            } else {
+                call_user_func($this->onRequest, $operation);
+            }
 
             return $message;
         } catch (JsonException $e) {
-            throw new CloseException(status: 1007);
-        } catch (Throwable  $e) {
-            throw new CloseException(status: 1011);
+            throw new CloseException('JSON error', 1007, $e);
         }
     }
 }

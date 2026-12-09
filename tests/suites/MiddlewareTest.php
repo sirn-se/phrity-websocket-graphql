@@ -17,7 +17,10 @@ use GraphQL\Type\Definition\{
     Type,
 };
 use PHPUnit\Framework\TestCase;
-use Phrity\WebSocket\GraphQL\Middleware;
+use Phrity\WebSocket\GraphQL\{
+    Middleware,
+    Operation,
+};
 use Phrity\Net\Mock\{
     Mock,
     SocketStream,
@@ -27,6 +30,10 @@ use Phrity\Net\Mock\{
 use WebSocket\{
     Client,
     Server,
+};
+use WebSocket\Exception\{
+    CloseException,
+    ConnectionFailureException,
 };
 use WebSocket\Middleware\CloseHandler;
 
@@ -69,7 +76,7 @@ class MiddlewareTest extends TestCase
                     return base64_decode('89kk+g==');
                 case 29:
                     return base64_decode('iPtVj5arXdjJ+1/am7xIlpz5WdiO');
-                case 30:
+                case 31:
                     // Write server response: {"data":{"hello":"world"}}
                     $this->assertEquals('gRp7ImRhdGEiOnsiaGVsbG8iOiJ3b3JsZCJ9fQ==', base64_encode($params[0]));
                     return $default($params);
@@ -120,7 +127,7 @@ class MiddlewareTest extends TestCase
                     return base64_decode('d4gxHA==');
                 case 29:
                     return base64_decode('Bv1Ubg6oSjwf7V1wGKhM');
-                case 30:
+                case 31:
                     // Write server response: {"data":{"hello":"world"}}
                     $this->assertEquals('gRp7ImRhdGEiOnsiaGVsbG8iOiJ3b3JsZCJ9fQ==', base64_encode($params[0]));
                     return $default($params);
@@ -171,7 +178,7 @@ class MiddlewareTest extends TestCase
                     return base64_decode('MTIzNA==');
                 case 29:
                     return base64_decode('akkRRURXQU0TCBFPEVpWWF1dE0kTTx9PE0NGUUNLEQ4TSRNcVF5fWxFPEUls');
-                case 30:
+                case 31:
                     // Write server response: [{"data":{"hello":"world"}},{"data":{"hello":"world"}}]
                     $this->assertEquals(
                         'gTdbeyJkYXRhIjp7ImhlbGxvIjoid29ybGQifX0seyJkYXRhIjp7ImhlbGxvIjoid29ybGQifX1d',
@@ -190,6 +197,62 @@ class MiddlewareTest extends TestCase
         $server->addMiddleware(new Middleware($gqlConfig));
         $server->onText(function ($server, $connection, $message) {
             $this->assertEquals('[{"query":"{ hello }"},{"query":"{ hello }"}]', $message->getContent());
+            $server->stop();
+        });
+        $server->start();
+        $server->disconnect();
+    }
+
+    public function testOnRequestCallback(): void
+    {
+        Mock::setCallback(function (int $counter, string $method, array $params, Closure $default, object $instance) {
+            switch ($counter) {
+                case 8:
+                    return $instance;
+                case 17:
+                    return "GET / HTTP/1.1\r\n";
+                case 18:
+                    return "Host: 127.0.0.1\r\n";
+                case 19:
+                    return "User-Agent: websocket-client-php\r\n";
+                case 20:
+                    return "Connection: Upgrade\r\n";
+                case 21:
+                    return "Upgrade: websocket\r\n";
+                case 22:
+                    return "Sec-WebSocket-Key: cktLWXhUdDQ2OXF0ZCFqOQ==\r\n";
+                case 23:
+                    return "Sec-WebSocket-Version: 13\r\n";
+                case 24:
+                    return "Content-Type: application/json\r\n";
+                case 25:
+                    return "\r\n";
+                case 27:
+                    return base64_decode('gZU=');
+                case 28:
+                    return base64_decode('89kk+g==');
+                case 29:
+                    return base64_decode('iPtVj5arXdjJ+1/am7xIlpz5WdiO');
+                case 32:
+                    // Write server response: {"data":{"hello":"world"}}
+                    $this->assertEquals('gRp7ImRhdGEiOnsiaGVsbG8iOiJ3b3JsZCJ9fQ==', base64_encode($params[0]));
+                    return $default($params);
+                default:
+                    return $default($params);
+            }
+        });
+
+        $gqlConfig = $this->getGqlConfig();
+
+        $server = new Server(8081, streamFactory: new StreamFactory());
+        $server->addMiddleware(new Middleware($gqlConfig, function (Operation $operation): void {
+            $this->assertInstanceOf(Operation::class, $operation);
+            $this->assertTrue($operation->isExecutable());
+            $this->assertTrue($operation->execute());
+            $this->assertEquals(['hello'], $operation->getRootFields());
+        }));
+        $server->onText(function ($server, $connection, $message) {
+            $this->assertEquals('{"query":"{ hello }"}', $message->getContent());
             $server->stop();
         });
         $server->start();
@@ -288,8 +351,8 @@ class MiddlewareTest extends TestCase
                 case 29:
                     return base64_decode('GkAKChcDDw0FQFlGGkILAQ0ODEQcHw==');
                 case 30:
-                    // Write close frame with status 1007 Invalid Payload Data
-                    $this->assertEquals('iBsD70Nsb3NpbmcgY29ubmVjdGlvbiAoMTAwNyk=', base64_encode($params[0]));
+                    // Write close frame with status 1007 Invalid Payload Data (JSON error)
+                    $this->assertEquals('iAwD6EpTT04gZXJyb3I=', base64_encode($params[0]));
                     return $default($params);
                 case 35:
                     /** @var SocketStream $connection */
@@ -316,6 +379,9 @@ class MiddlewareTest extends TestCase
         });
         $server->onDisconnect(function ($server, $connection) {
             $server->stop();
+        });
+        $server->onError(function ($server, $connection, $exception) {
+            $this->assertInstanceOf(CloseException::class, $exception);
         });
         $server->start();
         $server->disconnect();
@@ -354,20 +420,6 @@ class MiddlewareTest extends TestCase
                     return base64_decode('89kk+g==');
                 case 29:
                     return base64_decode('iPtVj5arXdjJ+1/am7xIlpz5WdiO');
-                case 30:
-                    // Write close frame with status 1011 Internal error
-                    $this->assertEquals('iBsD80Nsb3NpbmcgY29ubmVjdGlvbiAoMTAxMSk=', base64_encode($params[0]));
-                    return $default($params);
-                case 35:
-                    /** @var SocketStream $connection */
-                    $connection = $this->connection;
-                    $selected = new StreamCollection();
-                    $selected->attach($connection, '*/connection/<unknown>/<unknown>');
-                    return $selected;
-                case 38:
-                    return base64_decode('iIA=');
-                case 39:
-                    return base64_decode('YWJjZA==');
                 default:
                     return $default($params);
             }
@@ -384,7 +436,8 @@ class MiddlewareTest extends TestCase
         $server->onText(function ($server, $connection, $message) {
             $this->assertEquals('{"query":"{ hello }"}', $message->getContent());
         });
-        $server->onDisconnect(function ($server, $connection) {
+        $server->onError(function ($server, $connection, $exception) {
+            $this->assertInstanceOf(ConnectionFailureException::class, $exception);
             $server->stop();
         });
         $server->start();

@@ -47,7 +47,44 @@ class OperationTest extends TestCase
         $expected = '{"data":{"hello":"world"}}';
         Mock::setCallback(function (int $counter, string $method, array $params, Closure $default) use ($expected) {
             switch ($counter) {
-                case 6:
+                case 8:
+                    $this->assertEquals($expected, mb_substr($params[0], 2)); // Strip header
+                    break;
+            }
+            return $default($params);
+        });
+
+        $config = $this->getGqlConfig();
+        $helper = new OperationHelper($config);
+        $connection = $this->getConnection();
+
+        $operation = $helper->createOperation($connection);
+        $this->assertInstanceOf(Operation::class, $operation);
+        $this->assertEquals([], $operation->getRootFields());
+
+        $prepared = $operation->prepare($params);
+        $this->assertTrue($prepared);
+        $this->assertTrue($operation->isExecutable());
+        $this->assertFalse($operation->hasRequestError());
+        $this->assertEquals('query', $operation->getType());
+        $this->assertEquals(['hello'], $operation->getRootFields());
+
+        $executed = $operation->execute();
+        $this->assertTrue($executed);
+        $this->assertFalse($operation->isExecutable());
+        $this->assertFalse($operation->hasRequestError());
+
+        $executed = $operation->execute();
+        $this->assertFalse($executed);
+    }
+
+    public function testExpire(): void
+    {
+        $params = ['query' => '{ hello }'];
+        $expected = '{"data":{"hello":"world"}}';
+        Mock::setCallback(function (int $counter, string $method, array $params, Closure $default) use ($expected) {
+            switch ($counter) {
+                case 8:
                     $this->assertEquals($expected, mb_substr($params[0], 2)); // Strip header
                     break;
             }
@@ -65,9 +102,41 @@ class OperationTest extends TestCase
         $this->assertTrue($prepared);
         $this->assertTrue($operation->isExecutable());
         $this->assertFalse($operation->hasRequestError());
+        $this->assertEquals('query', $operation->getType());
+        $this->assertEquals(['hello'], $operation->getRootFields());
+
+        $operation->expire();
+        $this->assertFalse($operation->isExecutable());
+        $this->assertFalse($operation->hasRequestError());
 
         $executed = $operation->execute();
-        $this->assertTrue($executed);
+        $this->assertFalse($executed);
+    }
+
+    public function testClosedConnection(): void
+    {
+        $params = ['query' => '{ hello }'];
+        $expected = '{"data":{"hello":"world"}}';
+        Mock::setCallback(function (int $counter, string $method, array $params, Closure $default) {
+            return $default($params);
+        });
+
+        $config = $this->getGqlConfig();
+        $helper = new OperationHelper($config);
+        $connection = $this->getConnection();
+
+        $operation = $helper->createOperation($connection);
+        $this->assertInstanceOf(Operation::class, $operation);
+        $this->assertEquals([], $operation->getRootFields());
+
+        $prepared = $operation->prepare($params);
+        $this->assertTrue($prepared);
+        $this->assertTrue($operation->isExecutable());
+        $this->assertFalse($operation->hasRequestError());
+        $this->assertEquals('query', $operation->getType());
+        $this->assertEquals(['hello'], $operation->getRootFields());
+
+        $connection->closeWrite();
         $this->assertFalse($operation->isExecutable());
         $this->assertFalse($operation->hasRequestError());
 
@@ -81,7 +150,7 @@ class OperationTest extends TestCase
         $expected = '{"data":{"hello":"world"}}';
         Mock::setCallback(function (int $counter, string $method, array $params, Closure $default) use ($expected) {
             switch ($counter) {
-                case 6:
+                case 8:
                     $this->assertEquals($expected, mb_substr($params[0], 2)); // Strip header
                     break;
             }
@@ -99,6 +168,8 @@ class OperationTest extends TestCase
         $this->assertTrue($prepared);
         $this->assertTrue($operation->isExecutable());
         $this->assertFalse($operation->hasRequestError());
+        $this->assertEquals('query', $operation->getType());
+        $this->assertEquals(['hello'], $operation->getRootFields());
 
         $executed = $operation->execute(true);
         $this->assertTrue($executed);
@@ -115,7 +186,7 @@ class OperationTest extends TestCase
         $expected = '[{"data":{"hello":"world"}},{"data":{"hello":"world"}}]';
         Mock::setCallback(function (int $counter, string $method, array $params, Closure $default) use ($expected) {
             switch ($counter) {
-                case 6:
+                case 8:
                     $this->assertEquals($expected, mb_substr($params[0], 2)); // Strip header
                     break;
             }
@@ -134,6 +205,8 @@ class OperationTest extends TestCase
         $this->assertTrue($prepared);
         $this->assertTrue($operation->isExecutable());
         $this->assertFalse($operation->hasRequestError());
+        $this->assertEquals(['query', 'query'], $operation->getType());
+        $this->assertEquals(['hello', 'hello'], $operation->getRootFields());
 
         $executed = $operation->execute();
         $this->assertTrue($executed);
@@ -150,7 +223,7 @@ class OperationTest extends TestCase
         $expected = '{"data":{"hello":"world"}}';
         Mock::setCallback(function (int $counter, string $method, array $params, Closure $default) use ($expected) {
             switch ($counter) {
-                case 6:
+                case 8:
                     $this->assertEquals($expected, mb_substr($params[0], 2)); // Strip header
                     break;
             }
@@ -185,7 +258,7 @@ class OperationTest extends TestCase
         $expected = '{"data":{"hello":"world"}}';
         Mock::setCallback(function (int $counter, string $method, array $params, Closure $default) use ($expected) {
             switch ($counter) {
-                case 6:
+                case 8:
                     $this->assertEquals($expected, mb_substr($params[0], 2)); // Strip header
                     break;
             }
@@ -223,7 +296,7 @@ class OperationTest extends TestCase
         $expected = '{"errors":[{"message":"Persisted queries are not supported by this server"}]}';
         Mock::setCallback(function (int $counter, string $method, array $params, Closure $default) use ($expected) {
             switch ($counter) {
-                case 6:
+                case 8:
                     $this->assertEquals($expected, mb_substr($params[0], 2)); // Strip header
                     break;
             }
@@ -253,7 +326,7 @@ class OperationTest extends TestCase
         $expected = '{"errors":[{"message":"Batched queries are not supported by this server"}]}';
         Mock::setCallback(function (int $counter, string $method, array $params, Closure $default) use ($expected) {
             switch ($counter) {
-                case 6:
+                case 8:
                     $this->assertEquals($expected, mb_substr($params[0], 2)); // Strip header
                     break;
             }
@@ -283,7 +356,7 @@ class OperationTest extends TestCase
             . 'of those two parameters: \"query\" or \"queryId\""}]}';
         Mock::setCallback(function (int $counter, string $method, array $params, Closure $default) use ($expected) {
             switch ($counter) {
-                case 6:
+                case 8:
                     $this->assertEquals($expected, mb_substr($params[0], 2)); // Strip header
                     break;
             }
@@ -313,7 +386,7 @@ class OperationTest extends TestCase
         $expected = '{"errors":[{"message":"Failed to determine operation type"}]}';
         Mock::setCallback(function (int $counter, string $method, array $params, Closure $default) use ($expected) {
             switch ($counter) {
-                case 6:
+                case 8:
                     $this->assertEquals($expected, mb_substr($params[0], 2)); // Strip header
                     break;
             }
@@ -342,7 +415,7 @@ class OperationTest extends TestCase
         $expected = '{"errors":[{"message":"Internal server error"}]}';
         Mock::setCallback(function (int $counter, string $method, array $params, Closure $default) use ($expected) {
             switch ($counter) {
-                case 6:
+                case 8:
                     $this->assertEquals($expected, mb_substr($params[0], 2)); // Strip header
                     break;
             }
@@ -376,7 +449,7 @@ class OperationTest extends TestCase
             . 'on type \"Query\".","locations":[{"line":1,"column":3}]}]}';
         Mock::setCallback(function (int $counter, string $method, array $params, Closure $default) use ($expected) {
             switch ($counter) {
-                case 6:
+                case 8:
                     $this->assertEquals($expected, mb_substr($params[0], 2)); // Strip header
                     break;
             }
@@ -408,7 +481,7 @@ class OperationTest extends TestCase
         $expected = '{"errors":[{"message":"Execution mock error"}]}';
         Mock::setCallback(function (int $counter, string $method, array $params, Closure $default) use ($expected) {
             switch ($counter) {
-                case 6:
+                case 8:
                     $this->assertEquals($expected, mb_substr($params[0], 2)); // Strip header
                     break;
             }
