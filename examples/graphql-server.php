@@ -1,7 +1,9 @@
 <?php
 
-use Phrity\WebSocket\GraphQL\EchoLog;
-use Phrity\WebSocket\GraphQL\Middleware;
+use Phrity\WebSocket\GraphQL\{
+    Middleware,
+    Operation,
+};
 use WebSocket\Connection;
 use WebSocket\Server;
 use WebSocket\Message\Text;
@@ -10,22 +12,15 @@ use WebSocket\Middleware\{
     CloseHandler,
     PingResponder,
 };
-use GraphQL\Server\{
-    Helper,
-    RequestError,
-    ServerConfig,
-    OperationParams,
-};
-use GraphQL\Error\{
-    ClientAware,
-    DebugFlag,
-};
+use GraphQL\Server\ServerConfig;
 use GraphQL\Type\{
     Schema,
     SchemaConfig,
 };
-use GraphQL\Type\Definition\ObjectType;
-use GraphQL\Type\Definition\Type;
+use GraphQL\Type\Definition\{
+    ObjectType,
+    Type,
+};
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -39,35 +34,116 @@ echo "# GraphQL server! [phrity/websocket-graphql]\n";
  *     timeout: int<0, max>|float,
  *     framesize: int<1, max>,
  *     connections: int<0, max>|null,
- *     deflate: bool,
+ *     interval: int<1, max>|null,
+ *     batching: bool,
  * } $options
  */
 $options = array_merge([
     'port'  => 80,
-], getopt('', ['port:', 'ssl', 'timeout:', 'framesize:', 'connections:']));
+    'interval' => 10,
+], getopt('', ['port:', 'ssl', 'timeout:', 'framesize:', 'connections:', 'interval:', 'batching']));
 
 // Initiate server.
 try {
     $query = new ObjectType([
         'name' => 'Query',
         'fields' => [
-            'hello' => [
+            'string' => [
                 'type' => Type::string(),
                 'args' => [],
                 'resolve' => function ($objectValue, $args, $uow) {
-                    return "world";
+                    return "hello query";
+                },
+            ],
+            'number' => [
+                'type' => Type::int(),
+                'args' => [],
+                'resolve' => function ($objectValue, $args, $uow) {
+                    return 1234;
                 },
             ],
         ],
     ]);
-    $config = SchemaConfig::create()->setQuery($query);
-    $config = ServerConfig::create(['schema' => new Schema($config)]);
+    $mutation = new ObjectType([
+        'name' => 'Mutation',
+        'fields' => [
+            'string' => [
+                'type' => Type::string(),
+                'args' => [],
+                'resolve' => function ($objectValue, $args, $uow) {
+                    return "hello mutation";
+                },
+            ],
+            'number' => [
+                'type' => Type::int(),
+                'args' => [],
+                'resolve' => function ($objectValue, $args, $uow) {
+                    return 5678;
+                },
+            ],
+        ],
+    ]);
+    $subscription = new ObjectType([
+        'name' => 'Subscription',
+        'fields' => [
+            'string' => [
+                'type' => Type::string(),
+                'args' => [],
+                'resolve' => function ($objectValue, $args, $uow) {
+                    return "hello subscription";
+                },
+            ],
+            'number' => [
+                'type' => Type::int(),
+                'args' => [],
+                'resolve' => function ($objectValue, $args, $uow) {
+                    return 9012;
+                },
+            ],
+        ],
+    ]);
+    $schemaConfig = SchemaConfig::create()
+        ->setQuery($query)
+        ->setMutation($mutation)
+        ->setSubscription($subscription);
+    $serverConfig = ServerConfig::create(['schema' => new Schema($schemaConfig)])
+        ->setQueryBatching(isset($options['batching']));
 
-    $server = new Server($options['port'], !empty($options['ssl']));
+    $operations = (object)['subscriptions' => [], 'next' => time() + $options['interval']];
+
+    $operator = function (Operation $operation) use ($operations) {
+        $type = $operation->getType();
+        $type = is_array($type) ? $type : [$type];
+        if (in_array('subscription', $type)) {
+            // Add Operation for later
+            $operations->subscriptions[] = $operation;
+        } else {
+            // Execute directly
+            $operation->execute();
+        }
+    };
+    $resolver = function () use ($operations, $options) {
+        if ($operations->next > time()) {
+            return;
+        }
+        foreach ($operations->subscriptions as $i => $operation) {
+            // If no longer executable, remove in from storage
+            if (!$operation->isExecutable()) {
+                unset($operationa->subscriptions[$i]);
+                continue;
+            }
+            // Execute, with keepOpen=true it can be executaed again
+            $operation->execute(true);
+        }
+        $operations->next = time() + $options['interval'];
+    };
+
+    $server = new Server($options['port'], isset($options['ssl']));
     $server
         ->addMiddleware(new CloseHandler())
         ->addMiddleware(new PingResponder())
-        ->addMiddleware(new Middleware($config))
+        ->addMiddleware(new Middleware($serverConfig, $operator))
+        ->onTick($resolver)
         ;
 
     if (isset($options['timeout'])) {

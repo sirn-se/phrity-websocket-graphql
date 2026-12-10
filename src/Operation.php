@@ -135,16 +135,18 @@ class Operation
      */
     public function getRootFields(): array
     {
-        $fields = array_map(function (array $operation) {
-            return $this->getBaseNodes($operation[1]);
-        }, $this->operations);
-        return $fields;
+        return array_reduce($this->operations, function (array $carry, array $item) {
+            return array_merge($carry, $this->getBaseNodes($item[1]));
+        }, []);
     }
 
 
     /* ---------- Private helper methods --------------------------------------------------------------------------- */
 
-    private function getBaseNodes(DocumentNode $node): string
+    /**
+     * @return array<non-empty-string>
+     */
+    private function getBaseNodes(DocumentNode $node): array
     {
         $result = [];
         foreach ($node->toArray()['definitions'] as $definition) {
@@ -152,7 +154,7 @@ class Operation
                 $result[] = $selection['name']['value'];
             }
         }
-        return implode('+', $result);
+        return $result;
     }
 
     /**

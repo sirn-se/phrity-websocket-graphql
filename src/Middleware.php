@@ -112,7 +112,7 @@ class Middleware implements
 
             return $message;
         } catch (JsonException $e) {
-            throw new CloseException('JSON error', 1007, $e);
+            throw new CloseException('JSON error', 0, $e, status: 1007);
         }
     }
 }

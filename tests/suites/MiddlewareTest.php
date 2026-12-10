@@ -352,7 +352,7 @@ class MiddlewareTest extends TestCase
                     return base64_decode('GkAKChcDDw0FQFlGGkILAQ0ODEQcHw==');
                 case 30:
                     // Write close frame with status 1007 Invalid Payload Data (JSON error)
-                    $this->assertEquals('iAwD6EpTT04gZXJyb3I=', base64_encode($params[0]));
+                    $this->assertEquals('iAwD70pTT04gZXJyb3I=', base64_encode($params[0]));
                     return $default($params);
                 case 35:
                     /** @var SocketStream $connection */
