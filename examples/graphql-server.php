@@ -1,7 +1,9 @@
 <?php
 
-use Phrity\WebSocket\GraphQL\EchoLog;
-use Phrity\WebSocket\GraphQL\Middleware;
+use Phrity\WebSocket\GraphQL\{
+    Operation,
+    Middleware,
+};
 use WebSocket\Connection;
 use WebSocket\Server;
 use WebSocket\Message\Text;
@@ -26,6 +28,10 @@ use GraphQL\Type\{
 };
 use GraphQL\Type\Definition\ObjectType;
 use GraphQL\Type\Definition\Type;
+use Phrity\Logger\Console\{
+    ConsoleLogger,
+    Verbosity,
+};
 
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -46,6 +52,8 @@ $options = array_merge([
     'port'  => 80,
 ], getopt('', ['port:', 'ssl', 'timeout:', 'framesize:', 'connections:']));
 
+$manager = (object)['subscriptions' => [], 'time' => time()];
+
 // Initiate server.
 try {
     $query = new ObjectType([
@@ -54,22 +62,96 @@ try {
             'hello' => [
                 'type' => Type::string(),
                 'args' => [],
-                'resolve' => function ($objectValue, $args, $uow) {
-                    return "world";
+                'resolve' => function ($objectValue, $args, $uow, $resolverInfo) {
+                    return "subscriber";
+                },
+            ],
+            'again' => [
+                'type' => Type::string(),
+                'args' => [],
+                'resolve' => function ($objectValue, $args, $uow, $resolverInfo) {
+                    return "subscriber again";
                 },
             ],
         ],
     ]);
-    $config = SchemaConfig::create()->setQuery($query);
-    $config = ServerConfig::create(['schema' => new Schema($config)]);
+    $mutation = new ObjectType([
+        'name' => 'Mutation',
+        'fields' => [
+            'hello' => [
+                'type' => Type::string(),
+                'args' => [],
+                'resolve' => function ($objectValue, $args, $uow, $resolverInfo) {
+                    return "subscriber";
+                },
+            ],
+            'again' => [
+                'type' => Type::string(),
+                'args' => [],
+                'resolve' => function ($objectValue, $args, $uow, $resolverInfo) {
+                    return "subscriber again";
+                },
+            ],
+        ],
+    ]);
+    $subscription = new ObjectType([
+        'name' => 'Subscription',
+        'fields' => [
+            'hello' => [
+                'type' => Type::string(),
+                'args' => [],
+                'resolve' => function ($objectValue, $args, $uow, $resolverInfo) {
+                    return "subscriber";
+                },
+            ],
+            'again' => [
+                'type' => Type::string(),
+                'args' => [],
+                'resolve' => function ($objectValue, $args, $uow, $resolverInfo) {
+                    sleep(3);
+                    return "subscriber again";
+                },
+            ],
+        ],
+    ]);
+    $schemaConfig = SchemaConfig::create()
+        ->setQuery($query)
+        ->setMutation($mutation)
+        ->setSubscription($subscription);
+    $serverConfig = ServerConfig::create(['schema' => new Schema($schemaConfig)]);
 
     $server = new Server($options['port'], !empty($options['ssl']));
     $server
         ->addMiddleware(new CloseHandler())
         ->addMiddleware(new PingResponder())
-        ->addMiddleware(new Middleware($config))
+        ->addMiddleware(new Middleware($serverConfig, function (Operation $operation) use ($manager) {
+            if ($operation->getType() === 'subscription') {
+                echo "# Add subscription: {$operation->getType()}\n";
+                $manager->subscriptions[] = $operation;
+            } else {
+                $operation->execute();
+            }
+        }))
+        ->onTick(function () use ($manager) {
+            if (time() > $manager->time + 5) {
+                $count = count($manager->subscriptions);
+                echo "# Running {$count} subscriptions\n";
+                foreach ($manager->subscriptions as $i => $operation) {
+                    if (!$operation->isExecutable()) {
+                        unset($manager->subscriptions[$i]);
+                        continue;
+                    }
+                    $operation->execute(true);
+                }
+                $manager->time = time();
+            }
+        })
         ;
 
+    if (class_exists(ConsoleLogger::class)) {
+        $server->setLogger(new ConsoleLogger(format: '{level} | {message}', cliOptions: true));
+        echo "# Using logger\n";
+    }
     if (isset($options['timeout'])) {
         $server->setTimeout($options['timeout']);
         echo "# Set timeout: {$options['timeout']}\n";

@@ -40,7 +40,7 @@ $server
 $server->start();
 ```
 
-## Asynchronous execution (Mutations)
+## Asynchronous execution (Subscriptions)
 
 By default the Middleware will respond immediately, as on calling a HTTP based server.
 The benefit of running GraphQL over WebSocket is that it allows asynchronous execution.
