@@ -1,8 +1,8 @@
 <?php
 
 use Phrity\WebSocket\GraphQL\{
-    Operation,
     Middleware,
+    Operation,
 };
 use WebSocket\Connection;
 use WebSocket\Server;
@@ -12,22 +12,15 @@ use WebSocket\Middleware\{
     CloseHandler,
     PingResponder,
 };
-use GraphQL\Server\{
-    Helper,
-    RequestError,
-    ServerConfig,
-    OperationParams,
-};
-use GraphQL\Error\{
-    ClientAware,
-    DebugFlag,
-};
+use GraphQL\Server\ServerConfig;
 use GraphQL\Type\{
     Schema,
     SchemaConfig,
 };
-use GraphQL\Type\Definition\ObjectType;
-use GraphQL\Type\Definition\Type;
+use GraphQL\Type\Definition\{
+    ObjectType,
+    Type,
+};
 use Phrity\Logger\Console\{
     ConsoleLogger,
     Verbosity,
@@ -45,12 +38,14 @@ echo "# GraphQL server! [phrity/websocket-graphql]\n";
  *     timeout: int<0, max>|float,
  *     framesize: int<1, max>,
  *     connections: int<0, max>|null,
- *     deflate: bool,
+ *     interval: int<1, max>|null,
+ *     batching: bool,
  * } $options
  */
 $options = array_merge([
     'port'  => 80,
-], getopt('', ['port:', 'ssl', 'timeout:', 'framesize:', 'connections:']));
+    'interval' => 10,
+], getopt('', ['port:', 'ssl', 'timeout:', 'framesize:', 'connections:', 'interval:', 'batching']));
 
 $manager = (object)['subscriptions' => [], 'time' => time()];
 
@@ -59,18 +54,18 @@ try {
     $query = new ObjectType([
         'name' => 'Query',
         'fields' => [
-            'hello' => [
+            'string' => [
                 'type' => Type::string(),
                 'args' => [],
                 'resolve' => function ($objectValue, $args, $uow, $resolverInfo) {
                     return "subscriber";
                 },
             ],
-            'again' => [
-                'type' => Type::string(),
+            'number' => [
+                'type' => Type::int(),
                 'args' => [],
-                'resolve' => function ($objectValue, $args, $uow, $resolverInfo) {
-                    return "subscriber again";
+                'resolve' => function ($objectValue, $args, $uow) {
+                    return 1234;
                 },
             ],
         ],
@@ -78,18 +73,18 @@ try {
     $mutation = new ObjectType([
         'name' => 'Mutation',
         'fields' => [
-            'hello' => [
+            'string' => [
                 'type' => Type::string(),
                 'args' => [],
-                'resolve' => function ($objectValue, $args, $uow, $resolverInfo) {
-                    return "subscriber";
+                'resolve' => function ($objectValue, $args, $uow) {
+                    return "hello mutation";
                 },
             ],
-            'again' => [
-                'type' => Type::string(),
+            'number' => [
+                'type' => Type::int(),
                 'args' => [],
-                'resolve' => function ($objectValue, $args, $uow, $resolverInfo) {
-                    return "subscriber again";
+                'resolve' => function ($objectValue, $args, $uow) {
+                    return 5678;
                 },
             ],
         ],
@@ -97,19 +92,18 @@ try {
     $subscription = new ObjectType([
         'name' => 'Subscription',
         'fields' => [
-            'hello' => [
+            'string' => [
                 'type' => Type::string(),
                 'args' => [],
-                'resolve' => function ($objectValue, $args, $uow, $resolverInfo) {
-                    return "subscriber";
+                'resolve' => function ($objectValue, $args, $uow) {
+                    return "hello subscription";
                 },
             ],
-            'again' => [
-                'type' => Type::string(),
+            'number' => [
+                'type' => Type::int(),
                 'args' => [],
-                'resolve' => function ($objectValue, $args, $uow, $resolverInfo) {
-                    sleep(3);
-                    return "subscriber again";
+                'resolve' => function ($objectValue, $args, $uow) {
+                    return 9012;
                 },
             ],
         ],
@@ -118,34 +112,44 @@ try {
         ->setQuery($query)
         ->setMutation($mutation)
         ->setSubscription($subscription);
-    $serverConfig = ServerConfig::create(['schema' => new Schema($schemaConfig)]);
+    $serverConfig = ServerConfig::create(['schema' => new Schema($schemaConfig)])
+        ->setQueryBatching(isset($options['batching']));
 
-    $server = new Server($options['port'], !empty($options['ssl']));
+    $operations = (object)['subscriptions' => [], 'next' => time() + $options['interval']];
+
+    $operator = function (Operation $operation) use ($operations) {
+        $type = $operation->getType();
+        $type = is_array($type) ? $type : [$type];
+        if (in_array('subscription', $type)) {
+            // Add Operation for later
+            $operations->subscriptions[] = $operation;
+        } else {
+            // Execute directly
+            $operation->execute();
+        }
+    };
+    $resolver = function () use ($operations, $options) {
+        if ($operations->next > time()) {
+            return;
+        }
+        foreach ($operations->subscriptions as $i => $operation) {
+            // If no longer executable, remove in from storage
+            if (!$operation->isExecutable()) {
+                unset($operationa->subscriptions[$i]);
+                continue;
+            }
+            // Execute, with keepOpen=true it can be executaed again
+            $operation->execute(true);
+        }
+        $operations->next = time() + $options['interval'];
+    };
+
+    $server = new Server($options['port'], isset($options['ssl']));
     $server
         ->addMiddleware(new CloseHandler())
         ->addMiddleware(new PingResponder())
-        ->addMiddleware(new Middleware($serverConfig, function (Operation $operation) use ($manager) {
-            if ($operation->getType() === 'subscription') {
-                echo "# Add subscription: {$operation->getType()}\n";
-                $manager->subscriptions[] = $operation;
-            } else {
-                $operation->execute();
-            }
-        }))
-        ->onTick(function () use ($manager) {
-            if (time() > $manager->time + 5) {
-                $count = count($manager->subscriptions);
-                echo "# Running {$count} subscriptions\n";
-                foreach ($manager->subscriptions as $i => $operation) {
-                    if (!$operation->isExecutable()) {
-                        unset($manager->subscriptions[$i]);
-                        continue;
-                    }
-                    $operation->execute(true);
-                }
-                $manager->time = time();
-            }
-        })
+        ->addMiddleware(new Middleware($serverConfig, $operator))
+        ->onTick($resolver)
         ;
 
     if (class_exists(ConsoleLogger::class)) {
